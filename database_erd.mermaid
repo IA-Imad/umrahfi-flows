@@ -1,0 +1,226 @@
+erDiagram
+    USERS ||--o{ CUSTOMERS : "is_type"
+    USERS ||--o{ AGENCIES : "is_type"
+    USERS ||--o{ ADMINS : "is_type"
+    
+    AGENCIES ||--o{ PACKAGES : creates
+    AGENCIES ||--o{ AGENCY_SUBSCRIPTIONS : has
+    AGENCIES ||--o{ REVIEWS : receives
+    
+    CUSTOMERS ||--o{ BOOKINGS : makes
+    CUSTOMERS ||--o{ REVIEWS : writes
+    
+    PACKAGES ||--o{ BOOKINGS : booked_in
+    PACKAGES ||--o{ REVIEWS : reviewed_by
+    
+    BOOKINGS ||--|| PAYMENTS : has
+    BOOKINGS ||--o{ TRAVELERS : includes
+    BOOKINGS ||--|| REVIEWS : can_generate
+    
+    SUBSCRIPTION_PLANS ||--o{ AGENCY_SUBSCRIPTIONS : defines
+    
+    USERS {
+        uuid id PK
+        string email UK
+        string password_hash
+        string role
+        timestamp created_at
+        timestamp updated_at
+        boolean is_active
+    }
+    
+    CUSTOMERS {
+        uuid id PK
+        uuid user_id FK
+        string first_name
+        string last_name
+        string phone
+        string country
+        date date_of_birth
+        timestamp created_at
+    }
+    
+    AGENCIES {
+        uuid id PK
+        uuid user_id FK
+        string business_name
+        boolean is_verified
+        string logo_url
+        string registration_number
+        string license_number
+        text business_address
+        string phone
+        string status
+        string location_city
+        string location_country
+        text documents
+        timestamp approved_at
+        uuid approved_by FK
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    ADMINS {
+        uuid id PK
+        uuid user_id FK
+        string role
+        text permissions
+        timestamp created_at
+    }
+    
+    PACKAGES {
+        uuid id PK
+        uuid agency_id FK
+        string title
+        text description
+        int duration_days
+        decimal price
+        string currency
+        decimal deposit_amount
+        int makkah_hotel_stars
+        int madinah_hotel_stars
+        string makkah_distance_range
+        string madinah_distance_range
+        json guide_languages
+        boolean includes_madinah_visit
+        json age_groups
+        string airline_name
+        string airline_logo_url
+        json departure_cities
+        json extra_services_options
+        text services_included
+        text accommodation_details
+        text transportation_details
+        int max_capacity
+        int available_slots
+        date start_date
+        date end_date
+        decimal recommendation_percentage
+        json rating_breakdown
+        boolean is_active
+        text cancellation_policy
+        decimal cancellation_fee_percent
+        int cancellation_deadline_days
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    BOOKINGS {
+        uuid id PK
+        uuid customer_id FK
+        uuid package_id FK
+        string booking_reference UK
+        string status
+        int number_of_travelers
+        int number_of_men
+        int number_of_women
+        string departure_airport
+        json selected_extra_services
+        decimal total_amount
+        decimal deposit_paid
+        string currency
+        string payment_method
+        boolean journey_completed
+        string visa_status
+        string cancellation_reason
+        timestamp cancellation_requested_at
+        string refund_status
+        decimal refunded_amount
+        timestamp completed_at
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    TRAVELERS {
+        uuid id PK
+        uuid booking_id FK
+        string first_name
+        string last_name
+        string passport_number
+        string passport_country
+        date passport_expiry
+        date date_of_birth
+        string gender
+        string visa_status
+        string visa_document_url
+        date visa_issue_date
+        date visa_expiry_date
+        text special_requirements
+    }
+    
+    PAYMENTS {
+        uuid id PK
+        uuid booking_id FK
+        decimal amount
+        string currency
+        string payment_method
+        string payment_status
+        string transaction_id
+        text payment_details
+        timestamp paid_at
+        timestamp created_at
+    }
+    
+    REVIEWS {
+        uuid id PK
+        uuid customer_id FK
+        uuid package_id FK
+        uuid agency_id FK
+        uuid booking_id FK
+        int package_rating
+        int agency_rating
+        text package_review
+        text agency_review
+        boolean is_verified
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    SUBSCRIPTION_PLANS {
+        uuid id PK
+        string plan_name
+        string plan_type
+        decimal fixed_fee
+        decimal commission_rate
+        int duration_days
+        text features
+        boolean is_active
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    AGENCY_SUBSCRIPTIONS {
+        uuid id PK
+        uuid agency_id FK
+        uuid plan_id FK
+        date start_date
+        date end_date
+        string status
+        decimal custom_fixed_fee
+        decimal custom_commission_rate
+        timestamp created_at
+        timestamp updated_at
+    }
+    
+    NOTIFICATIONS {
+        uuid id PK
+        uuid user_id FK
+        string notification_type
+        string title
+        text message
+        boolean is_read
+        text metadata
+        timestamp created_at
+    }
+
+    REFUNDS {
+        uuid id PK
+        uuid booking_id FK
+        uuid payment_id FK
+        decimal refund_amount
+        string refund_status
+        string transaction_id
+        text reason
+        timestamp processed_at
+        timestamp created_at
+    }

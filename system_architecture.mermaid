@@ -1,0 +1,81 @@
+graph TB
+    subgraph "Frontend Layer"
+        Web[Web Application]
+        WebCustomer[Customer Interface]
+        WebAgency[Agency Portal]
+        WebAdmin[Admin Panel]
+        Web --> WebCustomer
+        Web --> WebAgency
+        Web --> WebAdmin
+    end
+    
+    subgraph "API Gateway Layer"
+        Gateway[API Gateway]
+        Auth[Authentication Service]
+        RateLimit[Rate Limiter]
+        Gateway --> Auth
+        Gateway --> RateLimit
+    end
+    
+    subgraph "Business Logic Layer"
+        UserService[User Management Service]
+        PackageService[Package Service]
+        BookingService[Booking Service]
+        ReviewService[Review Service]
+        NotificationService[Notification Service]
+        PaymentService[Payment Service]
+        SubscriptionService[Subscription Service]
+        CurrencyService[Currency Exchange Service]
+    end
+    
+    subgraph "Data Layer"
+        UserDB[(User Database)]
+        PackageDB[(Package Database)]
+        BookingDB[(Booking Database)]
+        ReviewDB[(Review Database)]
+        SubDB[(Subscription Database)]
+        
+        UserDB -->|Stores| UserData[Customer Data<br/>Agency Data<br/>Admin Data<br/>Auth Credentials]
+        PackageDB -->|Stores| PkgData[Package Details<br/>Pricing<br/>Services<br/>Availability]
+        BookingDB -->|Stores| BookData[Booking Info<br/>Traveler Details<br/>Status<br/>Payment Info]
+        ReviewDB -->|Stores| RevData[Customer Reviews<br/>Ratings<br/>Journey Status]
+        SubDB -->|Stores| SubData[Subscription Plans<br/>Commission Rates<br/>Agency Pricing]
+    end
+    
+    subgraph "External Services"
+        Email[Email Service]
+        SMS[SMS Service]
+        PaymentGW[Payment Gateway]
+        Storage[File Storage]
+    end
+    
+    Web --> Gateway
+    Gateway --> UserService
+    Gateway --> PackageService
+    Gateway --> BookingService
+    Gateway --> ReviewService
+    Gateway --> NotificationService
+    Gateway --> PaymentService
+    Gateway --> SubscriptionService
+    Gateway --> CurrencyService
+    
+    UserService --> UserDB
+    PackageService --> PackageDB
+    BookingService --> BookingDB
+    BookingService --> PaymentService
+    ReviewService --> ReviewDB
+    SubscriptionService --> SubDB
+    
+    NotificationService --> Email
+    NotificationService --> SMS
+    PaymentService --> PaymentGW
+    UserService --> Storage
+    PackageService --> Storage
+    
+    style Web fill:#e3f2fd
+    style Gateway fill:#fff3e0
+    style UserDB fill:#f3e5f5
+    style PackageDB fill:#f3e5f5
+    style BookingDB fill:#f3e5f5
+    style ReviewDB fill:#f3e5f5
+    style SubDB fill:#f3e5f5

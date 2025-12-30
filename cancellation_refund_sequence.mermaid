@@ -1,0 +1,50 @@
+sequenceDiagram
+    actor Customer
+    participant Web as Web Interface
+    participant Booking as Booking Service
+    participant Payment as Payment Service
+    participant Notif as Notification Service
+    participant DB as Database
+    participant Agency as Agency Portal
+
+    Note over Customer, Agency: Phase 1: Cancellation Request
+    Customer->>Web: Request Cancellation
+    Web->>Booking: Create Cancellation Request
+    Booking->>DB: Set Booking Status: CANCEL_REQUESTED
+    Booking->>Notif: Notify Agency of Request
+    
+    Note over Agency, Customer: Phase 2: Agency & Customer Agreement
+    Agency->>Web: View Pending Cancellation
+    Agency->>Customer: Initiate Negotiation/Chat (Optional)
+    Note right of Agency: Review terms & specific agreement<br/>Determine final refund amount
+    
+    Agency->>Web: Input Agreed Refund Amount
+    Web->>Booking: Finalize Agreement
+    Booking->>DB: Update Request: AGREED_REFUND = X
+    
+    Agency->>Web: Approve Cancellation
+    Web->>Booking: Process Approved Cancellation
+    
+    Note over Booking, Payment: Phase 3: Refund Processing
+    Booking->>DB: Update Booking Status: CANCELLED
+    Booking->>DB: Release Reserved Slots
+    
+    Booking->>Payment: Initiate Refund (Agreed Amount)
+    Payment->>DB: Create Refund Record
+    
+    alt Automatic Refund (Online Payment)
+        Payment->>Payment: Process via Gateway
+        Payment-->>Booking: Refund Success
+    else Manual Refund (Bank Transfer)
+        Payment->>DB: Set Status: REFUND_PENDING_MANUAL
+        Payment-->>Booking: Manual Process Required
+    end
+    
+    Note over Booking, Agency: Phase 4: Final Notifications
+    par Notify Parties
+        Booking->>Notif: Send Cancellation Receipt to Customer
+        Booking->>Notif: Send Confirmation to Agency
+    end
+    
+    Booking-->>Web: Cancellation Finalized
+    Web-->>Customer: Show Cancellation & Refund Summary

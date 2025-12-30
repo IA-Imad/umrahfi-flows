@@ -1,0 +1,134 @@
+sequenceDiagram
+    actor Agency as Agency User
+    participant Web as Web Interface
+    participant Auth as Auth Service
+    participant AgencyServ as Agency Service
+    participant FileStore as File Storage
+    participant DB as Database
+    participant Notif as Notification Service
+    participant Admin as Admin Panel
+    actor AdminUser as Admin User
+    
+    Note over Agency,AdminUser: Phase 1: Agency Registration
+    Agency->>Web: Access registration page
+    Web-->>Agency: Show registration form
+    
+    Agency->>Web: Submit registration form
+    Note right of Agency: Business name<br/>Registration number<br/>License details<br/>Contact info<br/>Business address<br/>Documents
+    
+    Web->>Auth: Validate registration data
+    Auth-->>Web: Validation result
+    
+    alt Validation fails
+        Web-->>Agency: Show validation errors
+        Agency->>Web: Correct information
+    end
+    
+    Web->>FileStore: Upload documents
+    Note right of FileStore: Business license<br/>Registration certificate<br/>Tax documents<br/>ID verification
+    FileStore-->>Web: Document URLs
+    
+    Web->>AgencyServ: Create agency registration
+    AgencyServ->>Auth: Create user account
+    Auth->>DB: Save user credentials
+    DB-->>Auth: User created
+    Auth-->>AgencyServ: User ID
+    
+    AgencyServ->>DB: Save agency details
+    Note right of DB: Status: PENDING<br/>Documents: URLs<br/>Approval: NULL
+    DB-->>AgencyServ: Agency record created
+    
+    AgencyServ->>Notif: Send confirmation
+    Notif->>Agency: Registration received email
+    
+    AgencyServ->>Notif: Notify admin
+    Notif->>AdminUser: New agency registration alert
+    
+    AgencyServ-->>Web: Registration submitted
+    Web-->>Agency: Show pending status
+    
+    Note over Agency,AdminUser: Phase 2: Admin Review
+    AdminUser->>Admin: Login to admin panel
+    Admin->>Auth: Authenticate admin
+    Auth-->>Admin: Admin session
+    
+    AdminUser->>Admin: View pending agencies
+    Admin->>AgencyServ: Get pending registrations
+    AgencyServ->>DB: Query pending agencies
+    DB-->>AgencyServ: Pending agency list
+    AgencyServ-->>Admin: Display pending list
+    
+    AdminUser->>Admin: Select agency to review
+    Admin->>AgencyServ: Get agency details
+    AgencyServ->>DB: Query full agency info
+    DB-->>AgencyServ: Agency details
+    AgencyServ->>FileStore: Get document URLs
+    FileStore-->>AgencyServ: Document links
+    AgencyServ-->>Admin: Complete agency profile
+    
+    Admin-->>AdminUser: Display agency information
+    Note right of AdminUser: Business details<br/>Documents<br/>Contact info<br/>Registration info
+    
+    AdminUser->>Admin: Review documents
+    Admin->>FileStore: Retrieve documents
+    FileStore-->>Admin: Document files
+    Admin-->>AdminUser: Display documents
+    
+    Note over Agency,AdminUser: Phase 3: Admin Decision
+    alt Approve Agency
+        AdminUser->>Admin: Approve agency
+        Admin->>AgencyServ: Process approval
+        
+        AgencyServ->>DB: Update agency status
+        Note right of DB: Status: APPROVED<br/>Approved_by: Admin ID<br/>Approved_at: Timestamp
+        DB-->>AgencyServ: Status updated
+        
+        AgencyServ->>AgencyServ: Assign default subscription
+        AgencyServ->>DB: Create subscription record
+        DB-->>AgencyServ: Subscription created
+        
+        AgencyServ->>Notif: Send approval notification
+        Notif->>Agency: Approval email with credentials
+        
+        AgencyServ-->>Admin: Approval successful
+        Admin-->>AdminUser: Show success message
+        
+    else Reject Agency
+        AdminUser->>Admin: Reject agency (with reason)
+        Admin->>AgencyServ: Process rejection
+        
+        AgencyServ->>DB: Update agency status
+        Note right of DB: Status: REJECTED<br/>Rejection_reason: Text<br/>Rejected_by: Admin ID<br/>Rejected_at: Timestamp
+        DB-->>AgencyServ: Status updated
+        
+        AgencyServ->>Notif: Send rejection notification
+        Notif->>Agency: Rejection email with reason
+        
+        AgencyServ-->>Admin: Rejection processed
+        Admin-->>AdminUser: Show rejection confirmed
+    end
+    
+    Note over Agency,AdminUser: Phase 4: Agency Access
+    alt Agency was approved
+        Agency->>Web: Login with credentials
+        Web->>Auth: Authenticate agency
+        Auth->>DB: Verify credentials & status
+        DB-->>Auth: Approved agency
+        Auth-->>Web: Auth token
+        Web-->>Agency: Redirect to agency dashboard
+        
+        Agency->>Web: Access agency features
+        Web->>AgencyServ: Verify agency status
+        AgencyServ->>DB: Check approval status
+        DB-->>AgencyServ: Status: APPROVED
+        AgencyServ-->>Web: Access granted
+        Web-->>Agency: Show agency dashboard
+        
+    else Agency was rejected
+        Agency->>Web: Attempt login
+        Web->>Auth: Authenticate agency
+        Auth->>DB: Verify credentials & status
+        DB-->>Auth: Rejected agency
+        Auth-->>Web: Status: REJECTED
+        Web-->>Agency: Show rejection message
+    end

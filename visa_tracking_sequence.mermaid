@@ -1,0 +1,52 @@
+sequenceDiagram
+    actor Customer
+    participant Web as Web Interface
+    participant Booking as Booking Service
+    participant Agency as Agency Portal
+    participant Notif as Notification Service
+    participant DB as Database
+    participant Storage as File Storage
+
+    Note over Customer, Agency: Phase 1: Document Submission
+    Agency->>Agency: Request Documents (via Portal)
+    Agency->>Notif: Trigger Document Request
+    Notif->>Customer: Email: Action Required (Upload Documents)
+    
+    Customer->>Web: Upload Passport & Photos
+    Web->>Storage: Store Files
+    Storage-->>Web: File URLs
+    Web->>Booking: Link Documents to Traveler
+    Booking->>DB: Update Traveler Records
+    DB-->>Booking: Success
+    Booking-->>Web: Documents Received
+    
+    Note over Customer, Agency: Phase 2: Agency Processing
+    Agency->>Agency: Review Documents
+    alt Documents Invalid
+        Agency->>Agency: Mark as "Incomplete/Invalid"
+        Agency->>Notif: Send "Re-upload" Request
+        Notif->>Customer: Alert: Please re-upload Passport
+    else Documents Valid
+        Agency->>Agency: Mark as "Processing Visa"
+        Agency->>DB: Update Status: VISA_IN_PROGRESS
+        DB-->>Agency: Status Updated
+        Agency->>Notif: Notify Customer: Visa Processing Started
+    end
+    
+    Note over Customer, Agency: Phase 3: Visa Issuance
+    Agency->>Agency: Receive Visa from MOI/MOH
+    Agency->>Storage: Upload Visa PDF
+    Storage-->>Agency: PDF URL
+    Agency->>Booking: Issue Visa
+    Booking->>DB: Update Traveler: visa_status = ISSUED
+    DB-->>Booking: DB Updated
+    
+    par Completion Notifications
+        Booking->>Notif: Email: Visa Ready (with Download Link)
+        Booking->>Notif: SMS: Visa Ready
+    end
+    
+    Customer->>Web: Access Dashboard
+    Web->>Booking: Get Visa Download Link
+    Booking-->>Web: URL
+    Web-->>Customer: Allow Download

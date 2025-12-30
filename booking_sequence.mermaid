@@ -1,0 +1,119 @@
+sequenceDiagram
+    actor Customer
+    participant Web as Web Interface
+    participant Auth as Auth Service
+    participant Booking as Booking Service
+    participant Package as Package Service
+    participant Payment as Payment Service
+    participant Notif as Notification Service
+    participant DB as Database
+    participant Agency as Agency Portal
+    
+    Note over Customer,Agency: Phase 1: Browse & Select (No Auth Required)
+    Customer->>Web: Browse packages
+    Web->>Package: Request package list
+    Package->>DB: Query available packages
+    DB-->>Package: Return packages
+    Package-->>Web: Package list
+    Web-->>Customer: Display packages
+    
+    Customer->>Web: Select package
+    Web->>Package: Get package details
+    Package->>DB: Query package info
+    DB-->>Package: Package details
+    Package-->>Web: Full package info
+    Web-->>Customer: Show package details
+    
+    Note over Customer,Agency: Phase 2: Authentication
+    Customer->>Web: Click "Book Now"
+    Web->>Auth: Check authentication
+    Auth-->>Web: Not authenticated
+    Web-->>Customer: Show login/register
+    
+    alt Customer has account
+        Customer->>Web: Enter login credentials
+        Web->>Auth: Validate credentials
+        Auth->>DB: Check user credentials
+        DB-->>Auth: User validated
+        Auth-->>Web: Auth token
+    else New customer
+        Customer->>Web: Enter registration details
+        Web->>Auth: Register new customer
+        Auth->>DB: Create customer record
+        DB-->>Auth: Customer created
+        Auth-->>Web: Auth token
+    end
+    
+    Web-->>Customer: Authenticated - Show booking form
+    
+    Note over Customer,Agency: Phase 3: Booking Information
+    Customer->>Web: Enter booking details
+    Note right of Customer: Personal info<br/>Passport details<br/>Traveler info
+    
+    Web->>Booking: Validate booking data
+    Booking-->>Web: Validation result
+    
+    alt Validation fails
+        Web-->>Customer: Show errors
+        Customer->>Web: Correct information
+    end
+    
+    Note over Customer,Agency: Phase 4: Payment Selection
+    Customer->>Web: Select payment method
+    Web->>Payment: Initialize payment
+    Payment->>DB: Create payment record
+    DB-->>Payment: Payment ID
+    
+    Customer->>Web: Review booking summary
+    Web-->>Customer: Show complete summary
+    
+    Note over Customer,Agency: Phase 5: Booking Confirmation
+    Customer->>Web: Confirm booking
+    Web->>Booking: Create booking
+    
+    Booking->>Package: Check availability
+    Package->>DB: Lock package slots
+    DB-->>Package: Slots reserved
+    Package-->>Booking: Availability confirmed
+    
+    Booking->>DB: Save booking
+    DB-->>Booking: Booking saved
+    
+    Booking->>Payment: Process payment
+    Payment->>DB: Update payment status
+    DB-->>Payment: Payment confirmed
+    Payment-->>Booking: Payment success
+    
+    Booking-->>Web: Booking confirmed
+    
+    Note over Customer,Agency: Phase 6: Notifications
+    Booking->>Notif: Send booking notifications
+    
+    par Send to customer
+        Notif->>Customer: Email confirmation
+        Notif->>Customer: SMS confirmation
+    and Send to agency
+        Notif->>Agency: New booking notification
+        Notif->>DB: Log notification
+    end
+    
+    Web-->>Customer: Show booking confirmation
+    
+    Note over Customer,Agency: Phase 7: Post-Journey Review
+    Note over Customer: Time passes - Journey completed
+    
+    Booking->>DB: Update journey status
+    DB-->>Booking: Status updated
+    
+    Booking->>Notif: Enable review
+    Notif->>Customer: Review request notification
+    
+    Customer->>Web: Submit review
+    Web->>Booking: Verify journey completed
+    Booking->>DB: Check booking status
+    DB-->>Booking: Journey completed
+    Booking-->>Web: Review allowed
+    
+    Web->>DB: Save review
+    DB-->>Web: Review saved
+    Web-->>Customer: Review submitted

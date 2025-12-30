@@ -1,0 +1,129 @@
+graph TB
+    Start([Platform Entry Point])
+    
+    Start --> RoleSelect{Select User Role}
+    
+    %% CUSTOMER FLOW
+    RoleSelect -->|Customer| CustBrowse[Browse Packages - No Login Required]
+    CustBrowse --> CustSearch[Search & Filter Packages]
+    CustSearch --> CustView[View Package Details]
+    CustView --> CustDecide{Want to Book?}
+    CustDecide -->|No| CustBrowse
+    CustDecide -->|Yes| CustAuth{Authenticated?}
+    
+    CustAuth -->|No| CustAuthChoice{Login or Register}
+    CustAuthChoice -->|Login| CustLogin[Customer Login]
+    CustAuthChoice -->|Register| CustRegister[Customer Registration]
+    CustLogin --> CustDash[Customer Dashboard]
+    CustRegister --> CustDash
+    CustAuth -->|Yes| CustDash
+    
+    CustDash --> BookStart[Start Booking Process]
+    BookStart --> BookInfo[Enter Booking Information]
+    BookInfo --> BookValid{All Fields Valid?}
+    BookValid -->|No| BookInfo
+    BookValid -->|Yes| BookPayment[Select Payment Method]
+    BookPayment --> BookReview[Review Booking Summary]
+    BookReview --> BookConfirm{Confirm Booking?}
+    BookConfirm -->|No| BookInfo
+    BookConfirm -->|Yes| BookSubmit[Submit Booking]
+    BookSubmit --> BookNotify[Send Notifications]
+    BookSubmit --> BookComplete[Booking Confirmed]
+    
+    BookComplete --> VisaProcess[Upload Documents & Visa Tracking]
+    VisaProcess --> JourneyWait[Wait for Journey Completion]
+    
+    JourneyWait --> CanRequest{Need to Cancel?}
+    CanRequest -->|Yes| CustReqCan[Request Cancellation]
+    CustReqCan --> AgencyReviewCan[Agency Review & Agreement]
+    AgencyReviewCan --> CanDecision{Agreed?}
+    CanDecision -->|No| JourneyWait
+    CanDecision -->|Yes| CanProcess[Process Refund & Cancel]
+    CanProcess --> CustEnd
+    
+    CanRequest -->|No| JourneyEnd{Journey Completed?}
+    
+    JourneyEnd -->|Yes| ReviewEnable[Enable Review System]
+    ReviewEnable --> ReviewChoice{Leave Review?}
+    ReviewChoice -->|Yes| ReviewSubmit[Submit Package/Agency Review]
+    ReviewChoice -->|No| CustEnd([Customer Journey Complete])
+    ReviewSubmit --> CustEnd
+    
+    %% AGENCY FLOW
+    RoleSelect -->|Agency| AgencyReg[Agency Registration]
+    AgencyReg --> AgencySubmit[Submit Business Details & Documents]
+    AgencySubmit --> AgencyPending[Status: Pending Approval]
+    AgencyPending --> AdminReview[Wait for Admin Review]
+    AdminReview --> AgencyApproval{Admin Decision}
+    AgencyApproval -->|Rejected| AgencyRejected([Registration Rejected])
+    AgencyApproval -->|Approved| AgencyActive[Agency Approved & Active]
+    
+    AgencyActive --> AgencyLogin[Agency Login]
+    AgencyLogin --> AgencyDash[Agency Dashboard]
+    AgencyDash --> AgencyMenu{Select Action}
+    
+    AgencyMenu -->|Manage Packages| PkgManage[Package Management]
+    PkgManage --> PkgAction{Package Action}
+    PkgAction -->|Create| PkgCreate[Create New Package]
+    PkgCreate --> PkgDetails[Enter Package Details]
+    PkgDetails --> PkgValidate{Valid Information?}
+    PkgValidate -->|No| PkgDetails
+    PkgValidate -->|Yes| PkgPublish[Publish Package]
+    PkgPublish --> AgencyDash
+    PkgAction -->|Edit| PkgEdit[Edit Existing Package]
+    PkgEdit --> PkgDetails
+    PkgAction -->|Disable| PkgDisable[Disable Package]
+    PkgDisable --> AgencyDash
+    
+    AgencyMenu -->|View Bookings| BookManage[Booking Management]
+    BookManage --> BookList[View Customer Bookings]
+    BookList --> BookDetail[View Booking Details]
+    BookDetail --> BookTrack[Track Booking Status]
+    BookTrack --> AgencyDash
+    
+    AgencyMenu -->|Manage Customers| CustManage[Customer Management]
+    CustManage --> ViewCust[View Customer List]
+    ViewCust --> CustInteract[Manage Booking Interactions]
+    CustInteract --> AgencyDash
+    
+    AgencyMenu -->|Notifications| AgencyNotif[View Notifications]
+    AgencyNotif --> AgencyDash
+    
+    %% ADMIN FLOW
+    RoleSelect -->|Admin| AdminLogin[Admin Login]
+    AdminLogin --> AdminDash[Admin Dashboard]
+    AdminDash --> AdminMenu{Select Action}
+    
+    AdminMenu -->|Agency Management| AdminAgency[Review Agency Registrations]
+    AdminAgency --> AdminAgencyList[View Pending Agencies]
+    AdminAgencyList --> AdminAgencyReview[Review Agency Details]
+    AdminAgencyReview --> AdminDecision{Approve or Reject?}
+    AdminDecision -->|Approve| AdminApprove[Approve Agency]
+    AdminDecision -->|Reject| AdminReject[Reject Agency]
+    AdminApprove --> AdminNotifyAgency[Notify Agency]
+    AdminReject --> AdminNotifyAgency
+    AdminNotifyAgency --> AdminDash
+    
+    AdminMenu -->|Subscription Management| AdminSub[Manage Subscriptions]
+    AdminSub --> AdminSubChoice{Pricing Model}
+    AdminSubChoice -->|Fixed Fee| AdminFixed[Set Fixed Subscription]
+    AdminSubChoice -->|Commission| AdminComm[Set Commission Rate]
+    AdminSubChoice -->|Hybrid| AdminHybrid[Set Fixed + Commission]
+    AdminFixed --> AdminApplyPrice[Apply to Agency]
+    AdminComm --> AdminApplyPrice
+    AdminHybrid --> AdminApplyPrice
+    AdminApplyPrice --> AdminDash
+    
+    AdminMenu -->|Platform Oversight| AdminMonitor[Monitor Platform Activity]
+    AdminMonitor --> AdminReports[View Basic Reports]
+    AdminReports --> AdminDash
+    
+    AdminMenu -->|Package Oversight| AdminPkgReview[Review All Packages]
+    AdminPkgReview --> AdminDash
+    
+    style Start fill:#e1f5ff
+    style CustEnd fill:#c8e6c9
+    style AgencyRejected fill:#ffcdd2
+    style BookComplete fill:#c8e6c9
+    style AgencyActive fill:#c8e6c9
+    style AdminDash fill:#fff9c4
